@@ -1,0 +1,238 @@
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calculator</title>
+
+    <style>
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        font-family: "Courier New", Courier, monospace;
+      }
+
+      #calculator {
+        background-color: rgb(244, 204, 244);
+        width: 100%;
+        max-width: 300px;
+        box-sizing: border-box;
+        padding: 20px;
+        border-radius: 20px;
+        margin: 20px;
+        border: 2px outset rgb(151, 70, 146);
+      }
+
+      #button-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+
+      button {
+        height: 45px;
+        background-color: rgb(252, 240, 252);
+        border-radius: 10px;
+        border: 2px outset rgb(151, 70, 146);
+        font-size: 18px;
+        font-weight: bold;
+        color: rgb(63, 61, 61);
+        cursor: pointer;
+      }
+
+      button:hover {
+        background-color: rgb(253, 244, 251);
+      }
+
+      #display-container {
+        height: 40px;
+        margin-bottom: 10px;
+        border-radius: 10px;
+        border: 2px outset rgb(151, 70, 146);
+        padding: 10px;
+        background-color: rgb(255, 255, 255);
+        overflow: auto;
+      }
+
+      #display {
+        font-size: 22px;
+        font-weight: bold;
+        text-align: right;
+        margin: 0;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="calculator">
+      <div id="display-container">
+        <p id="display"></p>
+      </div>
+
+      <div id="button-grid">
+        <button class="digit-button">0</button>
+        <button class="digit-button">1</button>
+        <button class="digit-button">2</button>
+        <button class="digit-button">3</button>
+        <button class="digit-button">4</button>
+        <button class="digit-button">5</button>
+        <button class="digit-button">6</button>
+        <button class="digit-button">7</button>
+        <button class="digit-button">8</button>
+        <button class="digit-button">9</button>
+
+        <button id="decimal-button">.</button>
+
+        <button class="operator-button">+</button>
+        <button class="operator-button">-</button>
+        <button class="operator-button">*</button>
+        <button class="operator-button">/</button>
+
+        <button id="equals-button">=</button>
+        <button id="clear-button">AC</button>
+      </div>
+    </div>
+
+    <script>
+      // DOM elements
+      const digitButtons = document.getElementsByClassName("digit-button");
+      const operatorButtons = document.getElementsByClassName("operator-button");
+      const display = document.getElementById("display");
+      const clearButton = document.getElementById("clear-button");
+      const equalsButton = document.getElementById("equals-button");
+      const decimalButton = document.getElementById("decimal-button");
+
+      // Calculator state
+      let firstNumber = null;
+      let secondNumber = null;
+      let operator = null;
+
+      let isCalculated = false;
+      let isOperatorSelected = false;
+
+      // Event listeners
+      decimalButton.addEventListener("click", addDecimal);
+      equalsButton.addEventListener("click", calculate);
+      clearButton.addEventListener("click", resetCalculator);
+
+      for (let i = 0; i < digitButtons.length; i++) {
+        digitButtons[i].addEventListener("click", appendDigit);
+      }
+
+      for (let i = 0; i < operatorButtons.length; i++) {
+        operatorButtons[i].addEventListener("click", selectOperator);
+      }
+
+      // Add a digit to the display
+      function appendDigit(event) {
+        if (isCalculated || isOperatorSelected) {
+          clearDisplay();
+          isCalculated = false;
+          isOperatorSelected = false;
+        }
+
+        display.textContent += event.target.textContent;
+      }
+
+      // Add a decimal point
+      function addDecimal() {
+        if (isCalculated || isOperatorSelected) {
+          clearDisplay();
+          isCalculated = false;
+          isOperatorSelected = false;
+        }
+
+        if (display.textContent === "") {
+          display.textContent = "0.";
+        } else if (!display.textContent.includes(".")) {
+          display.textContent += ".";
+        }
+      }
+
+      // Select or change the operator
+      function selectOperator(event) {
+        if (display.textContent === "") {
+          return;
+        }
+
+        if (isOperatorSelected) {
+          operator = event.target.textContent;
+          display.textContent = firstNumber + operator;
+          return;
+        }
+
+        if (operator !== null && !isCalculated) {
+          calculate();
+        }
+
+        if (display.textContent === "Error") {
+          return;
+        }
+
+        firstNumber = display.textContent;
+        operator = event.target.textContent;
+
+        display.textContent += operator;
+
+        isOperatorSelected = true;
+        isCalculated = false;
+      }
+
+      // Calculate the result
+      function calculate() {
+        if (
+          operator === null ||
+          isOperatorSelected ||
+          display.textContent === ""
+        ) {
+          return;
+        }
+
+        secondNumber = display.textContent;
+
+        let firstOperand = Number(firstNumber);
+        let secondOperand = Number(secondNumber);
+
+        if (secondOperand === 0 && operator === "/") {
+          display.textContent = "Error";
+          operator = null;
+          isCalculated = true;
+          return;
+        }
+
+        if (operator === "+") {
+          display.textContent = firstOperand + secondOperand;
+        } else if (operator === "-") {
+          display.textContent = firstOperand - secondOperand;
+        } else if (operator === "*") {
+          display.textContent = firstOperand * secondOperand;
+        } else if (operator === "/") {
+          display.textContent = firstOperand / secondOperand;
+        }
+
+        operator = null;
+        isCalculated = true;
+      }
+
+      // Reset all calculator values
+      function resetCalculator() {
+        firstNumber = null;
+        secondNumber = null;
+        operator = null;
+        isCalculated = false;
+        isOperatorSelected = false;
+
+        clearDisplay();
+      }
+
+      // Clear the display
+      function clearDisplay() {
+        display.textContent = "";
+      }
+    </script>
+  </body>
+</html>

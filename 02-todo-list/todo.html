@@ -1,0 +1,266 @@
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>To-Do List</title>
+
+    <style>
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        font-size: 16px;
+        font-family: "Courier New", Courier, monospace;
+        background-color: #fff7fa;
+      }
+
+      #todo-container {
+        background-color: #fce4ec;
+        border-radius: 20px;
+        border: 2px solid #e6a6bb;
+        padding: 20px;
+        box-sizing: border-box;
+        max-width: 400px;
+        width: 100%;
+        margin: 20px;
+      }
+
+      #todo-title {
+        text-align: center;
+        margin: 0 0 20px;
+        font-weight: lighter;
+        color: #643b4b;
+      }
+
+      #input-container {
+        display: flex;
+        gap: 10px;
+        box-sizing: border-box;
+      }
+
+      #task-input {
+        flex: 1;
+        min-width: 0;
+        height: 40px;
+        box-sizing: border-box;
+        border-radius: 10px;
+        border: 2px solid #e6a6bb;
+        text-align: left;
+        padding: 0 12px;
+      }
+
+      #task-input:focus {
+        outline: none;
+        border: 2px solid #c66c8c;
+        box-shadow: 0 0 5px rgba(177, 119, 179, 0.5);
+      }
+
+      #add-button {
+        width: 20%;
+        height: 40px;
+        border-radius: 10px;
+        border: 2px solid #a94e70;
+        cursor: pointer;
+        background-color: #a94e70;
+        font-weight: bold;
+        color: #ffffff;
+        transition: all 0.2s ease;
+      }
+
+      #add-button:hover {
+        background-color: #a94e6fd6;
+        transform: scale(1.05);
+        box-shadow: 0 4px 8px rgba(169, 78, 112, 0.3);
+      }
+
+      #add-button:active {
+        transform: scale(0.95);
+      }
+
+      #task-list {
+        padding: 0;
+        margin: 10px 0 0;
+        list-style: none;
+      }
+
+      .task-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px;
+        margin-bottom: 5px;
+        background-color: #ffffff;
+        border-radius: 10px;
+        border: 2px solid #e6a6bb;
+        min-height: 30px;
+        animation: appear 0.3s ease;
+        transition:
+          background-color 0.3s ease,
+          opacity 0.3s ease;
+      }
+
+      .task-text {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .delete-button {
+        background-color: #fce4ec;
+        color: #a94e70;
+        border: none;
+        border-radius: 6px;
+        padding: 6px 10px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .delete-button:hover {
+        background-color: #a94e70;
+        color: #ffffff;
+        transform: scale(1.05);
+      }
+
+      .delete-button:active {
+        transform: scale(0.95);
+      }
+
+      input[type="checkbox"] {
+        accent-color: #a94e70;
+        cursor: pointer;
+      }
+
+      /* Completed task */
+      .completed {
+        background-color: #fff7fa;
+        opacity: 0.65;
+      }
+
+      .completed .task-text {
+        text-decoration: line-through;
+      }
+
+      /* Task animations */
+      @keyframes appear {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes disappear {
+        from {
+          opacity: 1;
+          transform: translateX(0);
+        }
+
+        to {
+          opacity: 0;
+          transform: translateX(30px);
+        }
+      }
+
+      .removing {
+        animation: disappear 0.3s ease forwards;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="todo-container">
+      <div id="header">
+        <h1 id="todo-title">♡To-Do List♡</h1>
+      </div>
+
+      <div id="input-container">
+        <input
+          type="text"
+          placeholder="Enter a new task..."
+          id="task-input"
+          aria-label="New task"
+        />
+        <button id="add-button">Add</button>
+      </div>
+
+      <ul id="task-list"></ul>
+    </div>
+
+    <script>
+      // DOM elements
+      const taskInput = document.getElementById("task-input");
+      const addButton = document.getElementById("add-button");
+      const taskList = document.getElementById("task-list");
+
+      // Event listeners
+      addButton.addEventListener("click", addTask);
+
+      taskInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          addTask();
+        }
+      });
+
+      // Create and add a new task
+      function addTask() {
+        const taskText = taskInput.value.trim();
+
+        if (taskText === "") return;
+
+        const taskItem = document.createElement("li");
+        const deleteButton = document.createElement("button");
+        const checkbox = document.createElement("input");
+        const taskLabel = document.createElement("span");
+
+        // Assign CSS classes
+        taskItem.classList.add("task-item");
+        deleteButton.classList.add("delete-button");
+        taskLabel.classList.add("task-text");
+
+        // Configure task elements
+        taskLabel.textContent = taskText;
+        deleteButton.textContent = "Delete";
+        checkbox.type = "checkbox";
+        checkbox.setAttribute("aria-label", "Complete " + taskText);
+
+        // Add elements to the task
+        taskItem.appendChild(checkbox);
+        taskItem.appendChild(taskLabel);
+        taskItem.appendChild(deleteButton);
+
+        taskList.appendChild(taskItem);
+
+        // Toggle task completion
+        checkbox.addEventListener("change", function () {
+          if (checkbox.checked) {
+            taskItem.classList.add("completed");
+          } else {
+            taskItem.classList.remove("completed");
+          }
+        });
+
+        // Remove the task after the animation
+        deleteButton.addEventListener("click", function () {
+          taskItem.classList.add("removing");
+
+          setTimeout(function () {
+            taskItem.remove();
+          }, 300);
+        });
+
+        // Clear and focus the input
+        taskInput.value = "";
+        taskInput.focus();
+      }
+    </script>
+  </body>
+</html>
