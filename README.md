@@ -1,19 +1,21 @@
 # JavaScript Projects
 
-A collection of simple projects I created while learning JavaScript. This repository documents my learning journey as I practice HTML, CSS, and JavaScript.
+A collection of simple projects I created while learning JavaScript. This repository documents my learning journey as I practice HTML, CSS, and JavaScript, one project at a time. ♡
 
-## Projects
+## 🌷 Daily Learning Journey
 
-| Project | Description |
-|---|---|
-| [Calculator](./01-calculator/) | A basic calculator with arithmetic operations. |
-| [To-Do List](./02-todo-list/) | A simple task manager with completion and deletion features. |
-| [Memory Game](./03-memory-game/) | A card matching game with a timer, move counter, and saved best score. |
+| Day | Date | Project | What I practiced |
+|---|---|---|---|
+| 01 | Dec 30, 2026 | [Calculator](./01-calculator/) | Arithmetic operations, event listeners, and state management. |
+| 02 | Dec 31, 2026 | [To-Do List](./02-todo-list/) | DOM manipulation, task validation, and dynamic elements. |
+| 03 | Jan 1, 2027 | [Memory Game](./03-memory-game/) | Array shuffling, game state, timers, and localStorage. |
+
+Dates reflect my learning days rather than GitHub upload dates.
 
 ## Technologies
 
 - HTML
 - CSS
-- Vanilla JavaScript
+- JavaScript
 
 I will continue adding new projects and improving existing ones as I learn more about JavaScript. ♡
