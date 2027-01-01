@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Memory Game</title>
+    <style>
+      * { box-sizing: border-box; }
+
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+        background-color: #fff7fa;
+        font-family: "Courier New", Courier, monospace;
+        color: #643b4b;
+      }
+
+      #game-container {
+        width: 100%;
+        max-width: 420px;
+        background-color: #fce4ec;
+        border: 2px solid #e6a6bb;
+        border-radius: 24px;
+        padding: 25px;
+        box-shadow: 0 8px 25px #e6a6bb40;
+      }
+
+      #game-title {
+        text-align: center;
+        color: #a94e70;
+        font-size: 26px;
+        margin: 0 0 25px;
+      }
+
+      #game-info {
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px;
+        font-weight: bold;
+        margin-bottom: 20px;
+      }
+
+      #best-score {
+        text-align: center;
+        background-color: #fff7fa;
+        color: #a94e70;
+        padding: 10px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: bold;
+        margin: 0 0 20px;
+      }
+
+      #card-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+
+      .memory-card {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        aspect-ratio: 1 / 1;
+        background-color: #e6a6bb;
+        border: 2px solid #d998b0;
+        border-radius: 12px;
+        color: white;
+        font-size: 22px;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.2s, background-color 0.3s;
+      }
+
+      .memory-card:hover {
+        transform: translateY(-3px);
+        background-color: #dda0b7;
+      }
+
+      .memory-card:active { transform: scale(0.95); }
+
+      .memory-card.flipped {
+        background-color: #ffffff;
+        transform: none;
+      }
+
+      .memory-card.matched {
+        background-color: #e5efdf;
+        border-color: #b7cfae;
+        pointer-events: none;
+        transform: none;
+      }
+
+      #restart-button {
+        width: 100%;
+        padding: 12px;
+        margin-top: 25px;
+        background-color: #a94e70;
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.2s;
+      }
+
+      #restart-button:hover { background-color: #873a59; }
+    </style>
+  </head>
+  <body>
+    <div id="game-container">
+      <h1 id="game-title">♡ Memory Game ♡</h1>
+      <div id="game-info">
+        <span id="moves">Moves: 0</span>
+        <span id="timer">Time: 00:00</span>
+      </div>
+      <p id="best-score">Best Score: -</p>
+      <div id="card-grid"></div>
+      <button id="restart-button">Restart Game</button>
+    </div>
+
+    <script>
+      const symbols = ["🌸", "🎀", "🧸", "🍓", "🦋", "🧁", "🐰", "🍒"];
+      const cards = [...symbols, ...symbols];
+
+      const cardGrid = document.getElementById("card-grid");
+      const movesDisplay = document.getElementById("moves");
+      const timerDisplay = document.getElementById("timer");
+      const bestScoreDisplay = document.getElementById("best-score");
+      const restartButton = document.getElementById("restart-button");
+
+      // Game state
+      let moves = 0;
+      let matchedPairs = 0;
+      let seconds = 0;
+      let timerInterval = null;
+      let flipTimeout = null;
+      let firstCard = null;
+      let secondCard = null;
+      let lockBoard = false;
+      let bestScore = localStorage.getItem("memoryBestScore");
+
+      // Create the cards and handle card selection.
+      function createCards() {
+        for (let i = 0; i < cards.length; i++) {
+          const memoryCard = document.createElement("div");
+          memoryCard.classList.add("memory-card");
+          memoryCard.textContent = "♡";
+          memoryCard.dataset.symbol = cards[i];
+          cardGrid.appendChild(memoryCard);
+
+          memoryCard.addEventListener("click", function () {
+            if (
+              lockBoard ||
+              firstCard === memoryCard ||
+              memoryCard.classList.contains("matched")
+            ) return;
+
+            startTimer();
+            memoryCard.textContent = memoryCard.dataset.symbol;
+            memoryCard.classList.add("flipped");
+
+            if (firstCard === null) {
+              firstCard = memoryCard;
+            } else {
+              secondCard = memoryCard;
+              lockBoard = true;
+              checkMatch();
+            }
+          });
+        }
+      }
+
+      function startTimer() {
+        if (timerInterval !== null) return;
+
+        timerInterval = setInterval(() => {
+          seconds++;
+          const minutes = Math.floor(seconds / 60);
+          const remainingSeconds = seconds % 60;
+          timerDisplay.textContent =
+            "Time: " +
+            String(minutes).padStart(2, "0") +
+            ":" +
+            String(remainingSeconds).padStart(2, "0");
+        }, 1000);
+      }
+
+      // Shuffle the cards using the Fisher-Yates algorithm.
+      function shuffleCards() {
+        for (let i = cards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+      }
+
+      function checkMatch() {
+        updateMoves();
+
+        if (firstCard.dataset.symbol === secondCard.dataset.symbol) {
+          firstCard.classList.add("matched");
+          secondCard.classList.add("matched");
+          matchedPairs++;
+          resetBoard();
+          checkWin();
+        } else {
+          flipTimeout = setTimeout(function () {
+            firstCard.textContent = "♡";
+            secondCard.textContent = "♡";
+            firstCard.classList.remove("flipped");
+            secondCard.classList.remove("flipped");
+            flipTimeout = null;
+            resetBoard();
+          }, 700);
+        }
+      }
+
+      function updateMoves() {
+        moves++;
+        movesDisplay.textContent = "Moves: " + moves;
+      }
+
+      function checkWin() {
+        if (matchedPairs === symbols.length) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          updateBestScore();
+          alert("You win! ♡");
+        }
+      }
+
+      // Save the lowest number of moves.
+      function updateBestScore() {
+        if (bestScore === null || moves < Number(bestScore)) {
+          bestScore = moves;
+          localStorage.setItem("memoryBestScore", bestScore);
+          bestScoreDisplay.textContent = "Best Score: " + bestScore;
+        }
+      }
+
+      function resetBoard() {
+        firstCard = null;
+        secondCard = null;
+        lockBoard = false;
+      }
+
+      function restartGame() {
+        // Cancel pending timers before creating a new board.
+        clearTimeout(flipTimeout);
+        flipTimeout = null;
+        clearInterval(timerInterval);
+        timerInterval = null;
+
+        seconds = 0;
+        moves = 0;
+        matchedPairs = 0;
+        resetBoard();
+
+        cardGrid.textContent = "";
+        movesDisplay.textContent = "Moves: 0";
+        timerDisplay.textContent = "Time: 00:00";
+
+        shuffleCards();
+        createCards();
+      }
+
+      // Initialize the game and restore the saved record.
+      if (bestScore !== null) {
+        bestScoreDisplay.textContent = "Best Score: " + bestScore;
+      }
+
+      restartButton.addEventListener("click", restartGame);
+      shuffleCards();
+      createCards();
+    </script>
+  </body>
+</html>
