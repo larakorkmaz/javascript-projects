@@ -1,0 +1,321 @@
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Focus Timer</title>
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #fff5f8;
+        font-family: "Courier New", monospace;
+        color: #754459;
+        padding: 20px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 420px;
+        background: #fce4ec;
+        border: 2px solid #e6a6bb;
+        border-radius: 28px;
+        padding: 30px;
+        text-align: center;
+        box-shadow: 0 10px 35px #e6a6bb40;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+      }
+
+      .subtitle {
+        font-size: 13px;
+        color: #a67588;
+      }
+
+      .settings {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin: 25px 0;
+      }
+
+      label {
+        display: block;
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+
+      input {
+        width: 100%;
+        padding: 12px;
+        background: #fff9fb;
+        border: 1px solid #e6a6bb;
+        border-radius: 12px;
+        color: #754459;
+        font: inherit;
+        text-align: center;
+      }
+
+      .timer-circle {
+        width: 240px;
+        height: 240px;
+        max-width: 100%;
+        margin: 25px auto;
+        border: 8px solid #dfa0b7;
+        border-radius: 50%;
+        background: #fff9fb;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+      }
+
+      #mode {
+        font-size: 14px;
+        letter-spacing: 3px;
+      }
+
+      #timer {
+        font-size: 48px;
+        font-weight: bold;
+        margin: 12px 0;
+      }
+
+      #message {
+        font-size: 12px;
+        color: #a67588;
+      }
+
+      .buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 25px;
+      }
+
+      button {
+        flex: 1;
+        padding: 12px;
+        border: 1px solid #d89ab0;
+        border-radius: 12px;
+        background: #f4c7d8;
+        color: #754459;
+        font: inherit;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+
+      button:hover {
+        background: #e9aec4;
+        transform: translateY(-2px);
+      }
+
+      #start {
+        background: #c77b98;
+        color: white;
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .footer {
+        margin-top: 25px;
+        font-size: 11px;
+        color: #a67588;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>Focus Timer ♡</h1>
+      <p class="subtitle">Small steps, big progress.</p>
+
+      <div class="settings">
+        <div>
+          <label for="focus-time">Focus (min)</label>
+          <input type="number" id="focus-time" value="25" min="1" max="180" />
+        </div>
+
+        <div>
+          <label for="break-time">Break (min)</label>
+          <input type="number" id="break-time" value="5" min="1" max="60" />
+        </div>
+      </div>
+
+      <div class="timer-circle">
+        <span id="mode">FOCUS</span>
+        <div id="timer">25:00</div>
+        <span id="message">Ready to focus?</span>
+      </div>
+
+      <div class="buttons">
+        <button id="start">Start</button>
+        <button id="pause">Pause</button>
+        <button id="reset">Reset</button>
+      </div>
+
+      <p class="footer">Made with focus & love ♡</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+    <script>
+      const notificationSound = new Audio("notification.mp3");
+
+      const focusInput = document.getElementById("focus-time");
+      const breakInput = document.getElementById("break-time");
+
+      const timer = document.getElementById("timer");
+      const mode = document.getElementById("mode");
+      const message = document.getElementById("message");
+
+      const startButton = document.getElementById("start");
+      const pauseButton = document.getElementById("pause");
+      const resetButton = document.getElementById("reset");
+
+      // Load saved settings
+      const savedFocusTime = localStorage.getItem("focusTime");
+      const savedBreakTime = localStorage.getItem("breakTime");
+
+      if (savedFocusTime !== null) focusInput.value = savedFocusTime;
+      if (savedBreakTime !== null) breakInput.value = savedBreakTime;
+
+      // Timer state
+      let focusTime = Number(focusInput.value) * 60;
+      let breakTime = Number(breakInput.value) * 60;
+
+      let remainingTime = focusTime;
+      let isFocus = true;
+      let isRunning = false;
+      let intervalId = null;
+
+      updateDisplay();
+
+      // Update focus duration
+      focusInput.addEventListener("input", changeFocusTime);
+
+      function changeFocusTime() {
+        const newTime = Number(focusInput.value);
+
+        if (Number.isInteger(newTime) && newTime >= 1 && newTime <= 180) {
+          focusTime = newTime * 60;
+          localStorage.setItem("focusTime", newTime);
+
+          if (isFocus) {
+            remainingTime = focusTime;
+            updateDisplay();
+          }
+        }
+      }
+
+      // Update break duration
+      breakInput.addEventListener("input", changeBreakTime);
+
+      function changeBreakTime() {
+        const newTime = Number(breakInput.value);
+
+        if (Number.isInteger(newTime) && newTime >= 1 && newTime <= 60) {
+          breakTime = newTime * 60;
+          localStorage.setItem("breakTime", newTime);
+
+          if (!isFocus) {
+            remainingTime = breakTime;
+            updateDisplay();
+          }
+        }
+      }
+
+      // Switch between focus and break modes
+      function switchMode() {
+        isFocus = !isFocus;
+
+        if (isFocus) {
+          mode.textContent = "FOCUS";
+          remainingTime = focusTime;
+          message.textContent = "Let's focus!";
+        } else {
+          mode.textContent = "BREAK";
+          remainingTime = breakTime;
+          message.textContent = "Let's have a break!";
+
+          if (typeof confetti === "function") {
+            confetti();
+          }
+        }
+
+        notificationSound.play().catch((error) => {
+          console.warn("Audio could not be played:", error);
+        });
+
+        updateDisplay();
+      }
+
+      // Display the remaining time
+      function updateDisplay() {
+        const minute = Math.floor(remainingTime / 60);
+        const second = remainingTime % 60;
+
+        timer.textContent =
+          String(minute).padStart(2, "0") +
+          ":" +
+          String(second).padStart(2, "0");
+      }
+
+      // Start the timer
+      startButton.addEventListener("click", start);
+
+      function start() {
+        if (isRunning) return;
+
+        isRunning = true;
+        message.textContent = "Timer started.";
+
+        intervalId = setInterval(() => {
+          remainingTime--;
+
+          if (remainingTime <= 0) switchMode();
+          else updateDisplay();
+        }, 1000);
+      }
+
+      // Pause the timer
+      pauseButton.addEventListener("click", pause);
+
+      function pause() {
+        if (!isRunning) return;
+
+        message.textContent = "Timer paused.";
+        isRunning = false;
+
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+
+      // Reset the current timer
+      resetButton.addEventListener("click", reset);
+
+      function reset() {
+        if (isFocus) remainingTime = focusTime;
+        else remainingTime = breakTime;
+
+        pause();
+        message.textContent = "Ready to start?";
+        updateDisplay();
+      }
+    </script>
+  </body>
+</html>
